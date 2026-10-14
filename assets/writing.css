@@ -51,7 +51,7 @@ article h2{
 }
 article h3{
   font:400 var(--t3)/1.35 var(--display);
-  letter-spacing:.01em;
+  letter-spacing:0;
   margin-top:var(--s3);
 }
 
