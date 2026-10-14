@@ -129,8 +129,12 @@ def build_piece(path, md):
     import markdown
 
     meta, body = read_front_matter(md)
+    # the back link is ↩ with the text presentation selector: iOS draws the bare
+    # arrow as an emoji, and neither face has the glyph, so it comes from fallback
     conv = markdown.Markdown(extensions=["footnotes", "tables", "attr_list",
-                                         "smarty", "sane_lists"])
+                                         "smarty", "sane_lists"],
+                             extension_configs={"footnotes": {
+                                 "BACKLINK_TEXT": "&#8617;&#xFE0E;"}})
     markup = figures(conv.convert(body))
     # images/ sits beside the pieces, and a piece is a directory deeper
     markup = markup.replace('src="images/', 'src="../images/')
