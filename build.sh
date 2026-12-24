@@ -79,8 +79,9 @@ CVPY
   exit 0
 fi
 
-# pages are independent, so they are rendered and encoded side by side: the least time is the
-# slowest page's, or all of them over the cores, whichever is longer.
+# pages are independent, so they are rendered side by side, then encoded side by side. neither
+# stage can take less than its slowest page, or than all its pages' time over the cores; the
+# encoding starts once every page is rendered, and the cropping, links and card go in turn.
 JOBS=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || getconf _NPROCESSORS_ONLN)
 
 FULL_W=2600   # px per leaf in the zoom tier; the master renders straight to it
@@ -90,8 +91,12 @@ LEAVES=$(python3 -c "print(2 if $PTS_W/$PTS_H > 1.3 else 1)")
 echo "→ ${PTS_W}x${PTS_H} pts, $LEAVES leaf/leaves per page"
 
 echo "→ rendering masters at $((FULL_W * LEAVES)) px wide"
-seq "$(pdfinfo "$PDF" | awk '/^Pages:/ {print $2}')" | xargs -P "$JOBS" -I{} \
-  pdftoppm -png -scale-to-x $((FULL_W * LEAVES)) -scale-to-y -1 -f {} -l {} "$PDF" "$WORK/m"
+# the last match: a title with a line break can print a "Pages:" of its own above the count
+PAGES=$(pdfinfo "$PDF" | awk '/^Pages:/ {n = $2} END {print n}')
+[[ "$PAGES" =~ ^[1-9][0-9]*$ ]] || { echo "build.sh: no page count for $PDF" >&2; exit 1; }
+seq 1 "$PAGES" | xargs -P "$JOBS" -n 1 sh -c \
+  'exec pdftoppm -png -scale-to-x "$1" -scale-to-y -1 -f "$4" -l "$4" "$2" "$3"' \
+  _ $((FULL_W * LEAVES)) "$PDF" "$WORK/m"
 
 mkdir -p "$DEST/pages/full" "$DEST/pages/view" "$DEST/pages/thumb"
 PYTHONPATH="$ROOT" WORK="$WORK" DEST="$DEST" LEAVES="$LEAVES" FULL_W="$FULL_W" PDF="$PDF" JOBS="$JOBS" python3 - <<'PY'
