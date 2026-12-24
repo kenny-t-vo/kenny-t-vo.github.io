@@ -79,6 +79,10 @@ CVPY
   exit 0
 fi
 
+# pages are independent, so they are rendered and encoded side by side: the least time is the
+# slowest page's, or all of them over the cores, whichever is longer.
+JOBS=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || getconf _NPROCESSORS_ONLN)
+
 FULL_W=2600   # px per leaf in the zoom tier; the master renders straight to it
 
 read -r PTS_W PTS_H < <(pdfinfo "$PDF" | awk '/^Page size:/ {print $3, $5}')
@@ -86,10 +90,12 @@ LEAVES=$(python3 -c "print(2 if $PTS_W/$PTS_H > 1.3 else 1)")
 echo "→ ${PTS_W}x${PTS_H} pts, $LEAVES leaf/leaves per page"
 
 echo "→ rendering masters at $((FULL_W * LEAVES)) px wide"
-pdftoppm -png -scale-to-x $((FULL_W * LEAVES)) -scale-to-y -1 "$PDF" "$WORK/m"
+seq "$(pdfinfo "$PDF" | awk '/^Pages:/ {print $2}')" | xargs -P "$JOBS" -I{} \
+  pdftoppm -png -scale-to-x $((FULL_W * LEAVES)) -scale-to-y -1 -f {} -l {} "$PDF" "$WORK/m"
 
 mkdir -p "$DEST/pages/full" "$DEST/pages/view" "$DEST/pages/thumb"
-PYTHONPATH="$ROOT" WORK="$WORK" DEST="$DEST" LEAVES="$LEAVES" FULL_W="$FULL_W" PDF="$PDF" python3 - <<'PY'
+PYTHONPATH="$ROOT" WORK="$WORK" DEST="$DEST" LEAVES="$LEAVES" FULL_W="$FULL_W" PDF="$PDF" JOBS="$JOBS" python3 - <<'PY'
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 import glob, os, subprocess, json
 
@@ -112,14 +118,20 @@ for f in masters:
     else:
         pages.append(im)
 
-for n, im in enumerate(pages, 1):
+def encode(n):
+    im = pages[n - 1]
     for tier, w, q in TIERS:
-        tmp = f"{work}/_scaled.png"
+        tmp = f"{work}/_scaled-{n}.png"
         (im if im.width == w else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)).save(tmp)
         subprocess.run(["cwebp", "-q", str(q), "-m", "6", "-sharp_yuv",
                         "-metadata", "none", tmp, "-o", f"{dest}/pages/{tier}/{n:02d}.webp"],
                        check=True, capture_output=True)
-    print(f"  page {n:02d}", flush=True)
+    os.remove(tmp)
+    return n
+
+with ThreadPoolExecutor(int(os.environ["JOBS"])) as pool:
+    for n in pool.map(encode, range(1, len(pages) + 1)):
+        print(f"  page {n:02d}", flush=True)
 
 # ── live hyperlinks ────────────────────────────────────────────────
 links = {}
