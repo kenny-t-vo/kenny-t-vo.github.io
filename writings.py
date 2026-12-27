@@ -135,11 +135,13 @@ PHOTOBOOK = """<!doctype html>
     <button id="list" class="tool invert" aria-label="index of the pages (g).">index.</button>
     <button id="zoom" class="tool invert" aria-label="closer (z).">zoom.</button>
     <button id="full" class="tool invert" aria-label="fullscreen (f).">full.</button>
+    <button id="one" class="tool invert" hidden>one page.</button>
   </div>
   <div class="counter" aria-live="polite"><b id="folio">cover</b> / {pages}.</div>
 </footer>
 
 <p id="hint" class="hint" data-touch="swipe to turn · tap to come closer · hold on words to copy them">scroll or press → to turn · click to come closer · drag over words to copy them</p>
+<p id="turn" class="hint turn away" aria-hidden="true">turn your phone.</p>
 
 <div id="index" class="index" role="dialog" aria-modal="true" aria-label="index of the pages." hidden>
   <button id="shut" class="index__close tool invert">close.</button>

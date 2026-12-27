@@ -11,6 +11,7 @@
   const prev = $('prev'), next = $('next'), hint = $('hint'), folio = $('folio');
   const last = B.photos.length - 1;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const touch = matchMedia('(hover:none)').matches;
   document.documentElement.classList.add('js');
 
   /* ---------- views: the whole opening, or a page at a time when the window is tall ---------- */
@@ -21,27 +22,36 @@
   const halves = B.photos.flatMap((p, k) => k === 0 ? [{ k, at: 'right' }, { k, at: 'left', text: true }]
     : k === last ? [{ k, at: 'left' }, { k, at: 'right', text: true }]
     : p.pages[0] === p.pages[1] ? [{ k, at: 'right', page: p.pages[1] }] : ['left', 'right'].map((at, i) => ({ k, at, page: p.pages[i] })));
+  /* on a phone held upright the closed book stands and the open one lies on its side, for the phone to be turned */
+  const lying = whole.flatMap(q => B.photos[q.k].pages ? { ...q, side: true } : halves.filter(h => h.k === q.k));
   const wide = () => innerWidth / innerHeight >= 1.05;
-  let views = wide() ? whole : halves, v = 0;
+  const phone = () => touch && innerWidth < 600 && innerHeight / innerWidth > 1.3;
+  let single = false;
+  const pick = () => wide() ? whole : phone() && !single ? lying : halves;
+  let views = pick(), v = 0;
+  const one = () => views[v].at !== 'all', side = () => !!views[v].side;
+  const W = () => side() ? innerHeight : innerWidth, H = () => side() ? innerWidth : innerHeight;
+  const spot = e => side() ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
 
   /* ---------- the camera: S is the frame's width on screen, x and y its corner ---------- */
 
-  let S = 1, x = 0, y = 0, S0 = 0, fitS = 1, settle;
+  let S = 1, x = 0, y = 0, S0 = 0, fitS = 1, was_, settle;
 
   function fit() {
-    const b = BOX[views[v].at], one = views === halves;
-    const px = one ? 0 : Math.max(8, innerWidth * .01), py = one ? 62 : Math.max(14, Math.min(60, innerHeight * .07));
-    S = fitS = Math.min((innerWidth - px * 2) / (b[2] - b[0]), (innerHeight - py * 2) * AR / (b[3] - b[1]));
-    x = innerWidth / 2 - (b[0] + b[2]) / 2 * S;
-    y = innerHeight / 2 - (b[1] + b[3]) / 2 * S / AR;
+    const b = BOX[views[v].at];
+    was_ = [W(), H()];
+    const px = one() ? 0 : Math.max(8, W() * .01), py = one() ? 62 : Math.max(14, Math.min(60, H() * .07));
+    S = fitS = Math.min((W() - px * 2) / (b[2] - b[0]), (H() - py * 2) * AR / (b[3] - b[1]));
+    x = W() / 2 - (b[0] + b[2]) / 2 * S;
+    y = H() / 2 - (b[1] + b[3]) / 2 * S / AR;
   }
   /* the photograph covers the window once it is large enough to, and keeps to the book's middle until then */
   function hold() {
     const b = BOX[views[v].at], h = S / AR, mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2;
-    const one = views === halves, gx = Math.abs(.5 - mx) * innerWidth, gy = Math.abs(.5 - my) * innerHeight;
-    if (one && S <= fitS * 1.001) return;
-    x = S <= innerWidth ? innerWidth / 2 - mx * S : Math.min(gx, Math.max(innerWidth - S - gx, x));
-    y = h <= innerHeight ? innerHeight / 2 - my * h : Math.min(gy, Math.max(innerHeight - h - gy, y));
+    const gx = Math.abs(.5 - mx) * W(), gy = Math.abs(.5 - my) * H();
+    if (one() && S <= fitS * 1.001) return;
+    x = S <= W() ? W() / 2 - mx * S : Math.min(gx, Math.max(W() - S - gx, x));
+    y = h <= H() ? H() / 2 - my * h : Math.min(gy, Math.max(H() - h - gy, y));
   }
   function place(ease) {
     hold();
@@ -72,7 +82,7 @@
     place(ease);
   }
   const zoomed = () => S > fitS * 1.02;
-  const closer = (cx, cy, ease) => zoomed() ? home(ease) : zoomAt(cx, cy, fitS * (views === halves ? 2.2 : 2.5), ease);
+  const closer = (cx, cy, ease) => zoomed() ? home(ease) : zoomAt(cx, cy, fitS * (one() ? 2.2 : 2.5), ease);
 
   /* ---------- photographs ---------- */
 
@@ -92,7 +102,7 @@
     return im;
   }
   function trim() {
-    for (const [tier, keep] of [['full', 2], ['view', views === halves ? 5 : 9]]) {
+    for (const [tier, keep] of [['full', 2], ['view', views === whole ? 9 : 5]]) {
       const keys = [...pool.keys()].filter(q => q.startsWith(tier));
       keys.slice(0, Math.max(0, keys.length - keep)).forEach(q => { const im = pool.get(q); if (!im.isConnected) { pool.delete(q); if (!im.done) im.src = ''; } });
     }
@@ -101,7 +111,7 @@
   function sharp(k) {
     const im = get(k, 'view');
     if (im.done) lay(im, k); else im.ready.then(() => lay(im, k));
-    im.ready.then(() => { if (shown === k) (views === halves ? [1, -1] : [1, 2, -1, 3]).forEach(d => { if (B.photos[k + d]) { get(k + d, 'thumb', true); get(k + d, 'view', true); } }); trim(); });
+    im.ready.then(() => { if (shown === k) (views === whole ? [1, 2, -1, 3] : [1, -1]).forEach(d => { if (B.photos[k + d]) { get(k + d, 'thumb', true); get(k + d, 'view', true); } }); trim(); });
   }
   /* the sizes lie in order, so a smaller one that comes late goes under. the top one has the description */
   const ORDER = ['thumb', 'view', 'full'];
@@ -206,9 +216,9 @@
   /* ---------- the preface and the back cover's text ---------- */
 
   function beside(zoomed) {
-    const { k, text: t } = views[v], one = views === halves;
-    front.classList.toggle('away', zoomed || k !== 0 || (one && !t));
-    back.classList.toggle('away', zoomed || k !== last || (one && !t));
+    const { k, text: t } = views[v], apart = views !== whole;
+    front.classList.toggle('away', zoomed || k !== 0 || (apart && !t));
+    back.classList.toggle('away', zoomed || k !== last || (apart && !t));
   }
   function edges() {
     const st = root.style, at = (u, w) => [x + u * S, y + w * S / AR];
@@ -226,6 +236,22 @@
     }
   }
 
+  /* ---------- on its side ---------- */
+
+  /* the opening shows small, the way up the phone is, then makes the quarter turn the phone has to make back */
+  function lie() {
+    const on = side();
+    root.style.setProperty('--w', innerWidth + 'px'); root.style.setProperty('--h', innerHeight + 'px');
+    if (root.classList.contains('turned') === on) return;
+    root.classList.toggle('turned', on);
+    if (on && !told) { told = true; $('turn').classList.remove('away'); }
+    if (reduced || wide()) return;
+    const small = `rotate(${on ? 0 : 90}deg) scale(${innerWidth / innerHeight})`;
+    const swing = root.animate([{ transform: small }, { transform: small, offset: .3, easing: 'cubic-bezier(.5,0,.1,1)' }, { transform: `rotate(${on ? 90 : 0}deg)` }], 1000);
+    swing.pause(); get(views[v].k, 'thumb').ready.then(() => swing.play());
+  }
+  let told = false;
+
   /* ---------- turning ---------- */
 
   function go(i, ease) {
@@ -233,13 +259,14 @@
     const same = views[i].k === views[v].k, p = B.photos[views[i].k];
     v = i;
     if (!same) getSelection()?.removeAllRanges();
-    fit(); edges();
+    lie(); fit(); edges();
     if (!S0 || !same) { S0 = 0; }
     if (!S0) rest();
     place(ease && same && p.pages);
     show(views[v].k);
     folio.textContent = views[v].page || p.label;
     prev.disabled = v === 0; next.disabled = v === views.length - 1;
+    $('one').hidden = !phone() || !p.pages;
     /* safari allows 100 of these in 30 seconds */
     clearTimeout(named); named = setTimeout(() => history.replaceState(null, '', v === 0 ? location.pathname : `#${views[v].page ? 'p' + views[v].page : p.hash}`), 200);
   }
@@ -252,20 +279,22 @@
     e.preventDefault(); moved(); open(a.dataset.go === 'last' ? last : Number(a.dataset.go));
   }));
 
-  let shape = wide(), was_ = [innerWidth, innerHeight];
+  function use(now) {
+    const k = views[v].k;
+    if (now !== views) { views = now; v = views.findIndex(q => q.k === k); }
+    root.classList.toggle('single', views !== whole);
+  }
   addEventListener('resize', () => {
-    const k = views[v].k, near = zoomed() && wide() === shape && [S / fitS, (was_[0] / 2 - x) / S, (was_[1] / 2 - y) / S];
-    if (wide() !== shape) { shape = wide(); views = shape ? whole : halves; v = views.findIndex(q => q.k === k); }
-    root.classList.toggle('single', !shape);
-    was_ = [innerWidth, innerHeight];
+    const now = pick(), near = zoomed() && now === views && [S / fitS, (was_[0] / 2 - x) / S, (was_[1] / 2 - y) / S];
+    use(now);
     go(v);
-    if (near) { S = fitS * near[0]; x = innerWidth / 2 - near[1] * S; y = innerHeight / 2 - near[2] * S; place(); }
+    if (near) { S = fitS * near[0]; x = W() / 2 - near[1] * S; y = H() / 2 - near[2] * S; place(); }
   });
 
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (!index.hidden) { if (e.key === 'Escape' || e.key === 'g') shut(); return; }
-    const k = e.key, mid = [innerWidth / 2, innerHeight / 2];
+    const k = e.key, mid = [W() / 2, H() / 2];
     if (k === ' ' && e.target.closest?.('button')) return;
     if (k === 'ArrowRight' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) { e.preventDefault(); moved(); go(v + 1); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === ' ') { e.preventDefault(); moved(); go(v - 1); }
@@ -286,9 +315,10 @@
   stage.addEventListener('pointerdown', e => {
     if (e.button) return;
     const word = e.target.parentNode === words && e.target !== stop;
-    hands.set(e.pointerId, [e.clientX, e.clientY]);
+    const [px, py] = spot(e);
+    hands.set(e.pointerId, [px, py]);
     if (hands.size === 2) { const [a, b] = [...hands.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), S }; down = null; return; }
-    down = { x: e.clientX, y: e.clientY, t: e.timeStamp, word, touch: e.pointerType !== 'mouse', far: 0, cleared: !getSelection().isCollapsed };
+    down = { x: px, y: py, t: e.timeStamp, word, touch: e.pointerType !== 'mouse', far: 0, cleared: !getSelection().isCollapsed };
     if (!word) getSelection()?.removeAllRanges();
     if (!word && !down.touch) { stage.setPointerCapture(e.pointerId); if (zoomed()) stage.classList.add('dragging'); }
   });
@@ -296,14 +326,14 @@
     const p = hands.get(e.pointerId);
     if (!p) return;
     if (e.pointerType === 'mouse' && !e.buttons) return up({ type: 'pointercancel', pointerId: e.pointerId });      // let go outside the window
-    const dx = e.clientX - p[0], dy = e.clientY - p[1];
-    hands.set(e.pointerId, [e.clientX, e.clientY]);
+    const [px, py] = spot(e), dx = px - p[0], dy = py - p[1];
+    hands.set(e.pointerId, [px, py]);
     if (pinch && hands.size === 2) {
       const [a, b] = [...hands.values()];
       x += dx / 2; y += dy / 2;
       zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.S * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d);
     } else if (down) {
-      down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y));
+      down.far = Math.max(down.far, Math.hypot(px - down.x, py - down.y));
       const picking = down.word && (!down.touch || !getSelection().isCollapsed);
       if (picking && !down.touch && !(e.target.parentNode === words && e.target !== stop) && getSelection().anchorNode) reach(e.clientX, e.clientY);
       if (zoomed() && !picking) { x += dx; y += dy; place(); }
@@ -316,9 +346,11 @@
     if (hands.size < 2 && pinch) { pinch = null; down = null; return; }
     down = null;
     if (!d || e.type === 'pointercancel' || !getSelection().isCollapsed) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    const [px, py] = spot(e);
+    let dx = px - d.x, dy = py - d.y;
+    if (side() && Math.abs(dy) > Math.abs(dx)) [dx, dy] = [-dy, dx];              // a swipe across a phone still held upright
     if (d.far < 8 && e.timeStamp - d.t < 400) {
-      if (!d.cleared && !(zoomed() && d.word && !d.touch)) { moved(); closer(e.clientX, e.clientY, true); }
+      if (!d.cleared && !(zoomed() && d.word && !d.touch)) { moved(); closer(px, py, true); }
     } else if (!zoomed() && (d.touch || !d.word) && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) step(dx < 0 ? 1 : -1);
   }
   addEventListener('pointerup', up);
@@ -395,15 +427,16 @@
 
   /* ---------- the rest of the chrome ---------- */
 
-  const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
-  $('zoom').addEventListener('click', () => closer(innerWidth / 2, innerHeight / 2, true));
+  /* android turns the screen itself once it is full. an iphone can do neither */
+  const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().then(() => views === lying && screen.orientation.lock?.('landscape')).catch(() => {});
+  $('zoom').addEventListener('click', () => closer(W() / 2, H() / 2, true));
+  $('one').addEventListener('click', () => { single = !single; $('one').textContent = single ? 'both pages.' : 'one page.'; moved(); use(pick()); go(v); });
   $('full').hidden = !document.fullscreenEnabled;
   $('full').addEventListener('click', full);
   document.addEventListener('fullscreenchange', () => $('full').setAttribute('aria-pressed', !!document.fullscreenElement));
 
-  const touch = matchMedia('(hover:none)').matches;
   if (touch) hint.textContent = hint.dataset.touch;
-  function moved() { hint.classList.add('away'); }
+  function moved() { hint.classList.add('away'); $('turn').classList.add('away'); }
   const idle = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--idle-after')) || 2600;
   let sleep;
   const wake = () => { root.classList.remove('idle'); clearTimeout(sleep); sleep = setTimeout(() => { if (!touch && views[v].k !== 0 && views[v].k !== last) root.classList.add('idle'); }, idle); };
@@ -413,7 +446,7 @@
 
   const at = () => { const h = location.hash.slice(1), n = Number((h.match(/^p(\d+)$/) || [])[1]);
     const k = B.photos.findIndex(p => p.hash === h || p.pages?.includes(n)); return [Math.max(k, 0), n]; };
-  root.classList.toggle('single', !shape);
+  use(views);
   open(...at()); wake();
   addEventListener('hashchange', () => { if (!index.hidden) shut(); open(...at()); });
   Promise.all([fetch('text.json').then(r => r.json()), ...FACE.slice(0, 4).map(f => document.fonts.load(f))])

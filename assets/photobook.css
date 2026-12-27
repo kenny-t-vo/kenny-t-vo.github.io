@@ -9,6 +9,7 @@
   --paper-dim:#a39b96;
   --frame:clamp(16px,2.3vw,34px);
   --side-l:max(var(--frame),env(safe-area-inset-left)); --side-r:max(var(--frame),env(safe-area-inset-right));
+  --under:env(safe-area-inset-bottom);
   --idle-after:2600ms;        /* chrome fades after this (in photobook.js) */
   --fade:150ms;
 }
@@ -94,7 +95,7 @@ a, a:visited, .tool{ color:var(--paper); }
 }
 .bar > *{ pointer-events:auto; touch-action:manipulation; }
 .bar--top{ top:0; gap:.55em; font:400 var(--t2)/1 var(--display); letter-spacing:var(--track-t2); }
-.bar--bottom{ bottom:0; justify-content:space-between; padding-bottom:max(var(--frame),env(safe-area-inset-bottom)) !important; }
+.bar--bottom{ bottom:0; justify-content:space-between; padding-bottom:max(var(--frame),var(--under)) !important; }
 .js .idle .bar, .js .veiled .bar{ opacity:0; }
 .js .idle .bar > *, .js .veiled .bar > *{ pointer-events:none; }
 
@@ -155,6 +156,26 @@ a, a:visited, .tool{ color:var(--paper); }
 .chip[aria-current="true"] span{ background:var(--blue); color:#fff; box-shadow:0 0 0 .34em var(--blue); }
 .index__close{ position:fixed; top:var(--frame); right:var(--side-r); z-index:21; background:var(--table); box-shadow:0 0 0 .5em var(--table); }
 
+/* ── a phone held upright: the open book lies on its side ──────────── */
+
+/* --w and --h are the window's, set in photobook.js */
+.js .turned{
+  position:fixed; width:var(--h); height:var(--w); left:calc((var(--w) - var(--h)) / 2); top:calc((var(--h) - var(--w)) / 2);
+  transform:rotate(90deg);
+  --side-l:max(var(--frame),env(safe-area-inset-top)); --side-r:max(var(--frame),env(safe-area-inset-bottom)); --under:env(safe-area-inset-left);
+}
+.js .turn, .js .turned #hint{ display:none; }
+/* the one line that stays upright */
+.js .turned .turn{
+  display:block; left:auto; right:calc(var(--side-r) + .5em); top:50%; bottom:auto; transform:translate(50%,-50%) rotate(-90deg);
+  white-space:nowrap; font-size:var(--t4); color:var(--paper);
+}
+/* on the shortest phones it lies over the paper */
+@media (max-height:600px){ .js .turned .turn{ background:var(--table); box-shadow:0 0 0 .5em var(--table); } }
+.js .turned .bar--top{ padding-top:8px; }        /* the paper comes to within 29px of the edge */
+.js .turn:not(.away){ transition-delay:900ms; }
+.turned .index__in{ grid-template-columns:repeat(3,1fr) !important; }
+
 /* ── one page at a time ────────────────────────────────────────────── */
 
 .js .single .beside{ left:var(--frame); right:var(--frame); width:auto; top:calc(var(--frame) * 2 + 24px); max-height:none; bottom:calc(var(--frame) * 2 + 24px); }
@@ -163,5 +184,5 @@ a, a:visited, .tool{ color:var(--paper); }
   .index__in{ grid-template-columns:repeat(2,1fr); }
   .js .hint{ bottom:calc(max(var(--frame),env(safe-area-inset-bottom)) + 30px); }
 }
-@media (max-height:520px){ .beside, .beside p{ font-size:var(--t4); line-height:1.5; } }
+@media (max-height:520px){ .beside, .beside p{ font-size:var(--t4); line-height:1.5; } .js .bar--top{ padding-top:8px; } }
 @media (prefers-reduced-motion:reduce){ *{ transition-duration:.01ms !important; } }

@@ -124,6 +124,12 @@ The keys are the PDF viewer's, with `+`, `-` and `Esc` for zoom. Scrolling turns
 and pinching zooms. A window taller than it is wide shows a page at a time. `#p46`
 opens page 46. AVIF needs Safari 16, Chrome 85 or Firefox 93.
 
+On a phone held upright the closed book stands and the open one lies on its side, the
+whole page turned a quarter by CSS, so an opening fills the screen once the phone is
+turned, with its rotation locked or not. `one page.` keeps to upright single pages. An
+iPhone's browser can neither go full screen nor turn the screen itself; on Android
+`full.` does both.
+
 `photobook.py` needs a Pillow that writes AVIF (11.3 or later).
 
 ## Writing
