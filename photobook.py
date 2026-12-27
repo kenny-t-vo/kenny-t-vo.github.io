@@ -4,7 +4,8 @@
 
 <folder> holds `full size/` (NN*.jpg, one shared frame), `website/text.json`
 (the book's words at their places in each photograph) and `website/book.json`
-(what each photograph shows, the chapters, the frame, the link preview's picture). Writes photos/thumb, view and full,
+(what each photograph shows, the chapters, the frame, the link preview's picture, where
+the table is bare). Writes photos/thumb, view and full, photos/table.avif through table.py,
 book.js, text.json and social.jpg into <dir>. A photograph already done is skipped, so
 delete its files to make it again.
 """
@@ -15,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageFilter
+
+import table
 
 # width, avif quality, sharpening after the resize (radius px, percent)
 TIERS = {"thumb": (480, 60, (.5, 60)), "view": (2800, 72, (.6, 45)), "full": (4500, 70, None)}
@@ -50,6 +53,9 @@ def main():
     with ThreadPoolExecutor(4) as pool:
         for _ in pool.map(write, [(f, out, TIERS) for f in files]):
             pass
+    bare, dest = book.pop("bare"), out / "photos" / "table.avif"
+    if not dest.exists():
+        table.make({f.stem[:2]: f for f in files}, bare, dest)
     preview, top = book.pop("preview")          # a photograph, and where 1200 x 630 is cut from it, as a fraction of its height
     im = Image.open(next((src / "full size").glob(f"{preview}*.jpg"))).convert("RGB")
     im = im.crop((0, round(top * im.height), im.width, round(top * im.height + im.width * 630 / 1200)))

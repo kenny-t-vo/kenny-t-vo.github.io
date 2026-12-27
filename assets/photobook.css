@@ -30,9 +30,11 @@ a, a:visited, .tool{ color:var(--paper); }
 
 /* ── the stage ─────────────────────────────────────────────────────── */
 
-.js, .js body{ height:100%; overflow:hidden; overscroll-behavior:none; }
+.js{ height:100%; overflow:hidden; overscroll-behavior:none; }
+/* fixed, or the table past the window's edge makes a phone's window measure wider than it is */
+.js body{ position:fixed; inset:0; }
 .js .stage{
-  position:fixed; inset:0; overflow:hidden;
+  position:fixed; inset:0;
   touch-action:none; cursor:zoom-in;
   -webkit-user-select:none; user-select:none;
 }
@@ -42,13 +44,9 @@ a, a:visited, .tool{ color:var(--paper); }
 .js .photo{ position:absolute; left:0; top:0; transform-origin:0 0; }
 .js .photo img{ position:absolute; inset:0; width:100%; height:100%; }
 
-/* the photograph's four edges run out into the table's colour */
-.js .photo::after{
-  content:""; position:absolute; inset:-1px; pointer-events:none;
-  background:
-    linear-gradient(to right, var(--table), transparent 5%, transparent 95%, var(--table)),
-    linear-gradient(to bottom, var(--table), transparent 6%, transparent 94%, var(--table));
-}
+/* the rest of the table, twice the photograph's width, with a hole its edges fade out in. photobook.py makes it */
+.table{ display:none; }
+.js .table{ display:block; position:absolute; left:-50%; top:-40%; width:200%; height:180%; z-index:1; pointer-events:none; background-size:100% 100%; }
 
 /* ── the book's words, clear, over the print ───────────────────────── */
 

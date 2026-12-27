@@ -107,7 +107,7 @@ PHOTOBOOK = """<!doctype html>
 <body>
 
 <main id="stage" class="stage" aria-label="{title}">
-  <div id="photo" class="photo"><noscript><img src="photos/view/{first}.avif" alt="the closed book."></noscript><div id="words" class="words"></div></div>
+  <div id="photo" class="photo"><noscript><img src="photos/view/{first}.avif" alt="the closed book."></noscript><div class="table" style="background-image:url(photos/table.avif)"></div><div id="words" class="words"></div></div>
 </main>
 
 <article id="front" class="beside front">
