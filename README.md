@@ -11,6 +11,8 @@ assets/type.css       shared: faces, sizes, colours, the hover band
 assets/style.css      the PDF viewer; tunable values at the top
 assets/app.js         the PDF viewer: pairing, fit-to-window, zoom lens, index
 assets/writing.css    the writing pages
+assets/photobook.css  the photographed book
+assets/photobook.js   the photographed book: turning, zoom, the words over the print, index
 assets/fonts/         Hiep Hoa 35 and Long An, with their licences
 assets/social.png     share card
 photography/          book shell; book.js and pages/ are generated
@@ -25,9 +27,11 @@ writings/
                       markdown, one file per piece; images in src/images/
   index.html          generated: the list
   <slug>/index.html   generated: one piece
+  <slug>/photos/      generated, for a photographed book, with book.js, text.json and social.jpg
   images/             generated: copy of src/images/
 build.sh              PDF → page images
 writings.py           markdown → writing pages
+photobook.py          photographs of a book → sizes and data for its viewer
 linkmap.py            PDF link annotations → rects as fractions of a leaf
 ```
 
@@ -96,6 +100,32 @@ body[data-book="work"]       { --gutter-strength:0; }
 
 Work is off because its spreads were drawn flat.
 
+## The photographed book
+
+`writings/where-the-house-still-stands/` goes through photographs of a bound book.
+Every photograph shares one 3:2 frame, 15.7 inches wide on the table, so a page turns
+in place. `photobook.py <folder> <dir>` makes three AVIF sizes, 4:4:4 so the thread
+and the coloured lines keep their edges:
+
+| tier | width | use | size |
+|---|---|---|---|
+| `photos/view/` | 2800 px | the opening | 40 MB |
+| `photos/full/` | 4500 px | zoom, and windows that need more than the view | 104 MB |
+| `photos/thumb/` | 480 px | index grid, placeholder | 1 MB |
+
+An opening loads about 460 KB, and the next three and the one before prefetch.
+
+The words over the print are the book's own text, not OCR. `text.json` holds each
+line's place, width, size and tilt in its photograph, found by matching the
+photographed page to the book's PDF, and the viewer lays it there clear. Copying joins
+lines back into paragraphs and hyphenated words back into words.
+
+The keys are the PDF viewer's, with `+`, `-` and `Esc` for zoom. Scrolling turns too,
+and pinching zooms. A window taller than it is wide shows a page at a time. `#p46`
+opens page 46. AVIF needs Safari 16, Chrome 85 or Firefox 93.
+
+`photobook.py` needs a Pillow that writes AVIF (11.3 or later).
+
 ## Writing
 
 `writings.py` builds every `.md` in `writings/src/` into `writings/<filename>/` and
@@ -120,6 +150,10 @@ date. Images go in `writings/src/images/`, in a subfolder per piece if there are
 many, and are written `![alt](images/name.jpg "caption")`. An image alone in a
 paragraph becomes a figure with that caption. Footnotes, links, quotes, lists,
 tables and code all render. Needs `pip3 install markdown`.
+
+`viewer: photobook` makes the piece a photographed book. Its text stands beside the
+closed book: what comes before a line of `***` at the front, what comes after it at
+the back. `when: december 2026` replaces the day in the page's own date.
 
 ## Type
 

@@ -42,12 +42,13 @@ cd /Users/kenny/dev/kenny-vo-website && . ./books.local && ./build.sh "$(ls -t "
 ```
 
 If a folder moves, edit its path in `books.local`. On a new machine, create that
-file with three lines:
+file with four lines:
 
 ```
 PHOTOGRAPHY_DIR="/folder/holding/the photography portfolio pdfs"
 WORK_DIR="/folder/holding/the work samples pdfs"
 CV_DIR="/folder/holding/the cv pdfs"
+PHOTOBOOK_DIR="/folder/holding/the book's photographs"
 ```
 
 ## writing
@@ -74,6 +75,25 @@ source removes the published piece on the next run. Links are
 `[the words](https://the-url.com)`. Footnotes are `[^1]` in the text and
 `[^1]: the note` on its own line. Images go in `writings/src/images/` and are
 written `![](images/name.jpg "caption")`.
+
+## the photographed book
+
+Its photographs are made from the folder `PHOTOBOOK_DIR` names in `books.local`:
+
+```
+cd /Users/kenny/dev/kenny-vo-website && . ./books.local && ~/.local/bin/py photobook.py "$PHOTOBOOK_DIR" writings/where-the-house-still-stands && ./writings.py && git add -A && git commit -m "update the photographed book" && git pull --rebase && git push
+```
+
+A photograph already made is skipped. After exporting one again, delete its three
+files first, by the number its name starts with:
+
+```
+rm /Users/kenny/dev/kenny-vo-website/writings/where-the-house-still-stands/photos/*/46.avif
+```
+
+The text is `where-the-house-still-stands.md` in the Blog folder. While that file is a
+draft or missing, `./writings.py` removes the page with its photographs, and the first
+command makes them again.
 
 ## after editing css or js
 

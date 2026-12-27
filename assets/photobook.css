@@ -1,0 +1,166 @@
+/* ═══════════════════════════════════════════════════════════════════
+   a photographed book. needs assets/type.css for the families, sizes
+   and link blue.
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root{
+  --table:#1b110d;            /* a little under the photographs' own table at their edges, #231510 */
+  --paper:#dedbd8;            /* text on the table */
+  --paper-dim:#a39b96;
+  --frame:clamp(16px,2.3vw,34px);
+  --side-l:max(var(--frame),env(safe-area-inset-left)); --side-r:max(var(--frame),env(safe-area-inset-right));
+  --idle-after:2600ms;        /* chrome fades after this (in photobook.js) */
+  --fade:150ms;
+}
+
+html{ background:var(--table); }
+body{ background:var(--table); color:var(--paper); }
+
+/* on the table a link is the paper's colour. blue is the hover band, as elsewhere */
+a, a:visited, .tool{ color:var(--paper); }
+.invert:hover, .invert:focus-visible{ color:#fff; }
+
+/* ── without a script: the closed book, then the words ─────────────── */
+
+.photo{ position:relative; }
+.photo img{ display:block; width:100%; height:auto; }
+.beside{ max-width:32em; margin:0 auto; padding:var(--s4) var(--frame); }
+.bar, .edge, .hint, .index{ display:none; }
+
+/* ── the stage ─────────────────────────────────────────────────────── */
+
+.js, .js body{ height:100%; overflow:hidden; overscroll-behavior:none; }
+.js .stage{
+  position:fixed; inset:0; overflow:hidden;
+  touch-action:none; cursor:zoom-in;
+  -webkit-user-select:none; user-select:none;
+}
+.js .stage.zoomed{ cursor:grab; }
+.js .stage.dragging, .js .stage.dragging .words span{ cursor:grabbing; }
+
+.js .photo{ position:absolute; left:0; top:0; transform-origin:0 0; }
+.js .photo img{ position:absolute; inset:0; width:100%; height:100%; }
+
+/* the photograph's four edges run out into the table's colour */
+.js .photo::after{
+  content:""; position:absolute; inset:-1px; pointer-events:none;
+  background:
+    linear-gradient(to right, var(--table), transparent 5%, transparent 95%, var(--table)),
+    linear-gradient(to bottom, var(--table), transparent 6%, transparent 94%, var(--table));
+}
+
+/* ── the book's words, clear, over the print ───────────────────────── */
+
+.words{ position:absolute; inset:0; container-type:inline-size; z-index:1; }
+.words span{
+  position:absolute; white-space:pre; color:transparent; cursor:text; z-index:1;
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:none;
+}
+.words ::selection{ background:rgba(0,0,238,.28); color:transparent; }
+.words i{ position:absolute; inset:100% 0 0; z-index:0; }   /* stops a selection from jumping to the end */
+.words.selecting i{ top:0; }
+
+/* ── what lies beside the closed book ──────────────────────────────── */
+
+.js .beside{
+  position:fixed; z-index:4; touch-action:pan-y;
+  top:var(--top); max-height:calc(var(--foot) - var(--top));
+  overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+  margin:-1em 0 0; padding:1em 0 0; box-sizing:content-box;     /* room over the first line, which would be cut */
+  transition:opacity var(--fade) ease;
+}
+.js .beside::-webkit-scrollbar{ display:none; }
+.js .front{ left:var(--book-left); width:min(31em, calc(var(--fold) - var(--book-left) - 3em)); }
+.js .back{ left:calc(var(--fold) + 3em); width:min(31em, calc(var(--book-right) - var(--fold) - 3em)); }
+.js .beside.more{ -webkit-mask-image:linear-gradient(to top,transparent,#000 4em); mask-image:linear-gradient(to top,transparent,#000 4em); }
+.js .beside.away{ opacity:0; pointer-events:none; visibility:hidden; }
+
+/* half-leading + (ascent - cap height), so the capitals start at the top: the title's face at 1.06, the text's at 1.65 */
+.beside h1{ font:400 var(--t1)/1.06 var(--display); letter-spacing:var(--track-t1); margin:-.201em 0 var(--s2); }
+.js .beside > p:first-child{ margin-top:-.487em; }
+.dateline{ font-size:var(--t6); letter-spacing:var(--track-label); color:var(--paper-dim); margin-bottom:var(--s3); }
+.beside p{ line-height:1.65; text-wrap:pretty; }
+.beside p + p{ margin-top:1.05em; }
+.beside .do{ margin-top:var(--s3); }
+.beside .colophon{ font-size:var(--t4); color:var(--paper-dim); margin-top:var(--s3); }
+
+/* ── chrome, where the other viewers have it ───────────────────────── */
+
+.js .bar{
+  position:fixed; left:0; right:0; z-index:6;
+  display:flex; align-items:baseline;
+  padding:var(--frame) var(--side-r) var(--frame) var(--side-l); pointer-events:none;
+  transition:opacity var(--fade) ease;
+}
+.bar > *{ pointer-events:auto; touch-action:manipulation; }
+.bar--top{ top:0; gap:.55em; font:400 var(--t2)/1 var(--display); letter-spacing:var(--track-t2); }
+.bar--bottom{ bottom:0; justify-content:space-between; padding-bottom:max(var(--frame),env(safe-area-inset-bottom)) !important; }
+.js .idle .bar, .js .veiled .bar{ opacity:0; }
+.js .idle .bar > *, .js .veiled .bar > *{ pointer-events:none; }
+
+.tools{ display:flex; gap:1.1em; }
+.tool{
+  font:var(--t4)/1 var(--body); background:none; border:0; padding:0; cursor:pointer;
+  text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px;
+}
+.tool[aria-pressed="true"]{ color:#fff; text-decoration:none; }
+.tool[aria-pressed="true"]::before{ opacity:1; }
+.counter{ font:var(--t5)/1 var(--figures); font-variant-numeric:tabular-nums; color:var(--paper-dim); white-space:nowrap; }
+.counter b{ font-weight:400; color:var(--paper); }
+
+/* closer, the paper runs under the chrome, so each part of it takes a piece of the table along */
+.zoomed-in .bar a, .zoomed-in .tool, .zoomed-in .counter{ background:var(--table); box-shadow:0 0 0 .5em var(--table); }
+.zoomed-in .bar--top{ gap:1em; }
+.zoomed-in .tool[aria-pressed="true"]{ background:var(--blue); box-shadow:0 0 0 .5em var(--blue); }
+.zoomed-in .hint{ display:none !important; }
+
+.js .hint{
+  display:block; position:fixed; left:0; right:0; bottom:max(var(--frame),env(safe-area-inset-bottom)); z-index:5;
+  text-align:center; font:var(--t6)/1 var(--body); letter-spacing:var(--track-label); color:var(--paper-dim);
+  pointer-events:none; transition:opacity 600ms ease;
+}
+.js .hint.away{ opacity:0; }
+
+.js .edge{
+  position:fixed; top:0; bottom:0; width:clamp(44px,7vw,110px); z-index:3;
+  display:grid; place-items:center; border:0; background:transparent; color:var(--paper);
+  cursor:pointer; opacity:0; transition:opacity var(--fade) ease;
+}
+.edge--prev{ left:0; }
+.edge--next{ right:0; }
+.edge svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1; stroke-linecap:round; stroke-linejoin:round; }
+.js .edge:hover{ opacity:.7; }
+.js .edge:focus-visible{ opacity:1; outline:none; }
+.js .edge[disabled], .js .idle .edge, .js .veiled .edge{ opacity:0; }
+.js .zoomed-in .edge{ display:none; }
+
+/* ── the index: every opening on the same table ────────────────────── */
+
+.js .index{
+  display:block; position:fixed; inset:0; z-index:20; background:var(--table);
+  overflow-y:auto; overscroll-behavior:contain;
+  padding:calc(var(--frame) * 2.6) var(--side-r) calc(var(--frame) * 2.6) var(--side-l);
+}
+.index__in{
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+  gap:var(--s3) var(--s2); max-width:1500px; margin:0 auto;
+}
+.index h2{ grid-column:1/-1; font:400 var(--t2)/1.25 var(--display); letter-spacing:var(--track-t2); margin-top:var(--s3); }
+.index h2:first-child{ margin-top:0; }
+.chip{ border:0; padding:0; background:none; color:var(--paper-dim); text-align:left; cursor:pointer; font:var(--t5)/1 var(--figures); font-variant-numeric:tabular-nums; }
+.chip img{ display:block; width:100%; aspect-ratio:1.66; object-fit:cover; object-position:46% 50%; margin-bottom:var(--s1); }
+.chip:hover, .chip:focus-visible{ color:#fff; outline:none; }
+.chip:hover img, .chip:focus-visible img{ box-shadow:0 0 0 1px var(--blue); }
+.chip[aria-current="true"] span{ background:var(--blue); color:#fff; box-shadow:0 0 0 .34em var(--blue); }
+.index__close{ position:fixed; top:var(--frame); right:var(--side-r); z-index:21; background:var(--table); box-shadow:0 0 0 .5em var(--table); }
+
+/* ── one page at a time ────────────────────────────────────────────── */
+
+.js .single .beside{ left:var(--frame); right:var(--frame); width:auto; top:calc(var(--frame) * 2 + 24px); max-height:none; bottom:calc(var(--frame) * 2 + 24px); }
+@media (hover:none){ .js .edge{ display:none; } }
+@media (max-width:640px){
+  .index__in{ grid-template-columns:repeat(2,1fr); }
+  .js .hint{ bottom:calc(max(var(--frame),env(safe-area-inset-bottom)) + 30px); }
+}
+@media (max-height:520px){ .beside, .beside p{ font-size:var(--t4); line-height:1.5; } }
+@media (prefers-reduced-motion:reduce){ *{ transition-duration:.01ms !important; } }

@@ -17,6 +17,10 @@ Front matter is optional:
 
 Without it the first heading becomes the title and the file's date is used.
 
+`viewer: photobook` makes the piece a photographed book: photobook.py writes its
+photographs into writings/<slug>/, and the text stands beside the closed book,
+what comes before a line of *** at the front and what comes after it at the back.
+
 Requires: pip3 install markdown
 """
 import html
@@ -79,6 +83,76 @@ PAGE = """<!doctype html>
 """
 
 
+PHOTOBOOK = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>kenny vo, {title}</title>
+<meta name="description" content="{desc}">
+<meta name="theme-color" content="#1b110d">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:type" content="book">
+<meta property="og:image" content="https://kenny-t-vo.github.io/writings/{slug}/social.jpg">
+<meta property="og:url" content="https://kenny-t-vo.github.io/writings/{slug}/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23fff'/><rect x='6' y='7' width='9' height='18' fill='%230000ee'/><rect x='17' y='7' width='9' height='18' fill='%230000ee'/></svg>">
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/HiepHoa35-Regular.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../../assets/fonts/LongAn-Light.woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/type.css?v={v}">
+<link rel="stylesheet" href="../../assets/photobook.css?v={v}">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+
+<main id="stage" class="stage" aria-label="{title}">
+  <div id="photo" class="photo"><noscript><img src="photos/view/{first}.avif" alt="the closed book."></noscript><div id="words" class="words"></div></div>
+</main>
+
+<article id="front" class="beside front">
+  <h1>{title}</h1>
+  <p class="dateline">{when}.</p>
+{front}
+  <p class="do"><a class="invert" href="#p1" data-go="1">open the book.</a></p>
+</article>
+
+<aside id="back" class="beside back away">
+{back}
+  <p class="do"><a class="invert" href="#cover" data-go="0">from the beginning.</a></p>
+</aside>
+
+<button class="edge edge--prev" id="prev" aria-label="back a page."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+<button class="edge edge--next" id="next" aria-label="on a page."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+
+<header class="bar bar--top">
+  <a class="invert" href="../../">kenny vo.</a>
+  <a class="invert" href="../">writings.</a>
+</header>
+
+<footer class="bar bar--bottom">
+  <div class="tools">
+    <button id="list" class="tool invert" aria-label="index of the pages (g).">index.</button>
+    <button id="zoom" class="tool invert" aria-label="closer (z).">zoom.</button>
+    <button id="full" class="tool invert" aria-label="fullscreen (f).">full.</button>
+  </div>
+  <div class="counter" aria-live="polite"><b id="folio">cover</b> / {pages}.</div>
+</footer>
+
+<p id="hint" class="hint" data-touch="swipe to turn · tap to come closer · hold on words to copy them">scroll or press → to turn · click to come closer · drag over words to copy them</p>
+
+<div id="index" class="index" role="dialog" aria-modal="true" aria-label="index of the pages." hidden>
+  <button id="shut" class="index__close tool invert">close.</button>
+  <div id="index-in" class="index__in"></div>
+</div>
+
+<script src="book.js?v={v}"></script>
+<script src="../../assets/photobook.js?v={v}"></script>
+</body>
+</html>
+"""
+
+
 def read_front_matter(text):
     """Split the leading --- block off, as plain key: value lines."""
     meta = {}
@@ -125,10 +199,31 @@ def display_date(iso):
     return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
 
 
+def build_photobook(slug, meta, body):
+    """A photographed book: its viewer, with the text beside the closed book."""
+    import json
+    import markdown
+
+    data = OUT / slug / "book.js"
+    if not data.is_file():
+        sys.exit(f"{slug} has no photographs yet: photobook.py <folder> writings/{slug}")
+    book = json.loads(data.read_text(encoding="utf-8").removeprefix("window.BOOK=").rstrip().rstrip(";"))
+    front, _, back = body.partition("\n***\n")
+    text = [markdown.markdown(t, extensions=["smarty", "attr_list"]) for t in (front, back)]
+    title, stand = meta["title"], meta.get("standfirst", "")
+    page = PHOTOBOOK.format(
+        title=html.escape(title), desc=html.escape(stand or title), slug=slug, v=V,
+        when=meta.get("when") or display_date(meta["date"]), front=text[0], back=text[1],
+        first=book["photos"][0]["id"], pages=book["pages"])
+    return {"slug": slug, "title": title, "iso": meta["date"], "stand": stand, "html": page}
+
+
 def build_piece(path, md):
     import markdown
 
     meta, body = read_front_matter(md)
+    if meta.get("viewer") == "photobook":
+        return build_photobook(path.stem, meta, body)
     # the back link is ↩ with the text presentation selector: iOS draws the bare
     # arrow as an emoji, and neither face has the glyph, so it comes from fallback
     conv = markdown.Markdown(extensions=["footnotes", "tables", "attr_list",
