@@ -6,7 +6,7 @@
 (() => {
   const B = window.BOOK, AR = B.frame[0] / B.frame[1];
   const $ = id => document.getElementById(id);
-  const root = document.body, stage = $('stage'), photo = $('photo'), words = $('words');
+  const root = document.body, stage = $('stage'), photo = $('photo'), words = $('words'), table = photo.querySelector('.table');
   const front = $('front'), back = $('back'), index = $('index'), indexIn = $('index-in');
   const prev = $('prev'), next = $('next'), hint = $('hint'), folio = $('folio');
   const last = B.photos.length - 1;
@@ -25,7 +25,7 @@
   /* on a phone held upright the closed book stands and the open one lies on its side, for the phone to be turned */
   const lying = whole.flatMap(q => B.photos[q.k].pages ? { ...q, side: true } : halves.filter(h => h.k === q.k));
   const wide = () => innerWidth / innerHeight >= 1.05;
-  const phone = () => touch && innerWidth < 600 && innerHeight / innerWidth > 1.3;
+  const phone = () => touch && Math.min(screen.width, screen.height) < 600 && innerHeight / innerWidth > 1.3;
   let single = false;
   const pick = () => wide() ? whole : phone() && !single ? lying : halves;
   let views = pick(), v = 0;
@@ -53,8 +53,11 @@
     x = S <= W() ? W() / 2 - mx * S : Math.min(gx, Math.max(W() - S - gx, x));
     y = h <= H() ? H() / 2 - my * h : Math.min(gy, Math.max(H() - h - gy, y));
   }
+  /* inside the photograph none of the table past it shows, and a phone is spared drawing it */
+  const within = () => x + .13 * S < 0 && x + .955 * S > W() && y + .07 * S / AR < 0 && y + .83 * S / AR > H();
   function place(ease) {
     hold();
+    if (!within()) table.style.visibility = '';
     photo.style.transition = ease && !reduced ? 'transform 250ms cubic-bezier(.2,0,0,1)' : 'none';
     photo.style.transform = `translate(${x}px,${y}px) scale(${S / S0})`;
     clearTimeout(settle);
@@ -72,6 +75,7 @@
     photo.style.width = S + 'px';
     photo.style.height = S / AR + 'px';
     photo.style.transform = `translate(${x}px,${y}px)`;
+    table.style.visibility = within() ? 'hidden' : '';
     sharpen();
   }
   function home(ease) { fit(); if (!S0) rest(); place(ease); }
@@ -243,13 +247,14 @@
     const on = side();
     root.style.setProperty('--w', innerWidth + 'px'); root.style.setProperty('--h', innerHeight + 'px');
     if (root.classList.contains('turned') === on) return;
-    root.classList.toggle('turned', on); swing?.cancel();
+    root.classList.toggle('turned', on); root.classList.remove('swinging'); swing?.cancel();
     if (on && !told) { told = true; $('turn').classList.remove('away'); }
     if (reduced || wide()) return;
     const small = `rotate(${on ? 0 : 90}deg) scale(${innerWidth / innerHeight})`;
-    swing = root.animate([{ transform: small }, { transform: small, offset: .3, easing: 'cubic-bezier(.5,0,.1,1)' }, { transform: `rotate(${on ? 90 : 0}deg)` }], 1000);
-    const it = swing;
-    it.pause(); get(views[v].k, 'thumb').ready.then(() => { if (it.playState === 'paused') it.play(); });
+    const it = swing = root.animate([{ transform: small }, { transform: small, offset: .3, easing: 'cubic-bezier(.5,0,.1,1)' }, { transform: `rotate(${on ? 90 : 0}deg)` }], 1000);
+    root.classList.add('swinging'); it.onfinish = () => root.classList.remove('swinging');
+    /* it waits for a picture, but not for long */
+    it.pause(); Promise.race([get(views[v].k, 'thumb').ready, new Promise(r => setTimeout(r, 400))]).then(() => { if (it.playState === 'paused') it.play(); });
   }
   let told = false, swing;
 
@@ -431,7 +436,7 @@
   /* android turns the screen itself once it is full. an iphone can do neither */
   const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().then(() => views === lying && screen.orientation.lock?.('landscape')).catch(() => {});
   $('zoom').addEventListener('click', () => closer(W() / 2, H() / 2, true));
-  $('one').addEventListener('click', () => { single = !single; $('one').textContent = single ? 'both pages.' : 'one page.'; moved(); use(pick()); go(v); });
+  $('one').addEventListener('click', () => { single = !single; $('one').textContent = single ? 'both pages.' : 'one page.'; moved(); getSelection()?.removeAllRanges(); use(pick()); S0 = 0; go(v); });
   $('full').hidden = !document.fullscreenEnabled;
   $('full').addEventListener('click', full);
   document.addEventListener('fullscreenchange', () => $('full').setAttribute('aria-pressed', !!document.fullscreenElement));

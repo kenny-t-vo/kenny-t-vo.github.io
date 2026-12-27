@@ -30,11 +30,9 @@ a, a:visited, .tool{ color:var(--paper); }
 
 /* ── the stage ─────────────────────────────────────────────────────── */
 
-.js{ height:100%; overflow:hidden; overscroll-behavior:none; }
-/* fixed, or the table past the window's edge makes a phone's window measure wider than it is */
-.js body{ position:fixed; inset:0; overscroll-behavior:none; }
+.js, .js body{ height:100%; overflow:hidden; overscroll-behavior:none; }
 .js .stage{
-  position:fixed; inset:0;
+  position:fixed; inset:0; overflow:hidden;
   touch-action:none; cursor:zoom-in;
   -webkit-user-select:none; user-select:none;
 }
@@ -163,6 +161,10 @@ a, a:visited, .tool{ color:var(--paper); }
   --side-l:max(var(--frame),env(safe-area-inset-top)); --side-r:max(var(--frame),env(safe-area-inset-bottom)); --under:env(safe-area-inset-left);
 }
 .js .turn, .js .turned #hint{ display:none; }
+/* while the book swings the table shows all round it. fixed, or that makes the window measure wider than it is */
+.js .swinging{ position:fixed; overflow:visible; }
+.js .swinging:not(.turned){ inset:0; }
+.js .swinging .stage{ overflow:visible; }
 /* the one line that stays upright */
 .js .turned .turn{
   display:block; left:auto; right:calc(var(--side-r) + .5em); top:50%; bottom:auto; transform:translate(50%,-50%) rotate(-90deg);

@@ -51,7 +51,7 @@ class Wood:
             size = p.shape[:2]
             err = irfft2(sq * np.conj(rfft2(known.astype(float), size)), size) + (want[known] ** 2).sum()
             err -= 2 * sum(irfft2(f[c] * np.conj(rfft2(want[..., c] * known, size)), size) for c in range(3))
-            err = err[:size[0] - PATCH + 1, :size[1] - PATCH + 1] / known.sum()
+            err = np.maximum(err[:size[0] - PATCH + 1, :size[1] - PATCH + 1], 0) / known.sum()
             t = np.pad(used, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
             n = (t[PATCH:, PATCH:] - t[:-PATCH, PATCH:] - t[PATCH:, :-PATCH] + t[:-PATCH, :-PATCH]) / PATCH ** 2
             costs.append(err * (1 + 3 * n) + 4 * n)
