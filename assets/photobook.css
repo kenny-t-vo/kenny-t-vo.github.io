@@ -63,7 +63,7 @@ a, a:visited, .tool{ color:var(--paper); }
   position:fixed; z-index:4; touch-action:pan-y;
   top:var(--top); max-height:calc(var(--foot) - var(--top));
   overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
-  margin:-1em 0 0; padding:1em 0 0; box-sizing:content-box;     /* room over the first line, which would be cut */
+  margin:-1em -2em 0; padding:1em 2em 0; box-sizing:content-box;     /* room round the words, which would be cut */
   transition:opacity var(--fade) ease;
 }
 .js .beside::-webkit-scrollbar{ display:none; }
@@ -105,16 +105,30 @@ a, a:visited, .tool{ color:var(--paper); }
 .counter{ font:var(--t5)/1 var(--figures); font-variant-numeric:tabular-nums; color:var(--paper-dim); white-space:nowrap; }
 .counter b{ font-weight:400; color:var(--paper); }
 
-/* closer, the paper runs under the chrome, so each part of it takes a piece of the table along. it lies under
-   the hover bands (-1), and nothing in the bars moves for it */
-.counter{ position:relative; }
-.zoomed-in .bar a::after, .zoomed-in .tool::after, .zoomed-in .counter::after{ content:""; position:absolute; inset:-.5em; background:var(--table); z-index:-2; }
+/* the table's dust is as fine as the type, and a speck by a letter reads as an accent. so right under words the
+   wood goes soft, in its own colour, and is sharp again two ems away. it lies under the hover bands (-1), and
+   stays off the paper, whose white it would spread */
+.counter, .beside > *{ position:relative; }
+.beside h1, .dateline, .beside .do{ width:fit-content; }
+.js .beside > *::after, .js .bar a::after, .js .tool::after, .js .counter::after, .js .hint::after{
+  --v:1em; --s:2em; content:""; position:absolute; inset:calc(-1 * var(--v)) calc(-1 * var(--s)); z-index:-2; pointer-events:none;
+  -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+  --x:linear-gradient(to right,transparent,rgb(0 0 0 / .82) var(--s) calc(100% - var(--s)),transparent); --y:linear-gradient(transparent,#000 var(--v) calc(100% - var(--v)),transparent);
+  -webkit-mask:var(--x),var(--y); -webkit-mask-composite:source-in; mask:var(--x),var(--y); mask-composite:intersect;
+}
+.js .bar a::after, .js .tool::after, .js .counter::after{ --v:.35em; --s:.8em; }
+.js .turned .bar *::after{ display:none; }
+.js .beside > :last-child::after{ bottom:0; }       /* past the end it would count as more to scroll to */
+
+/* closer, the paper runs under the chrome, so each part of it takes a piece of the table along. nothing in the
+   bars moves for it */
+.zoomed-in .bar a::after, .zoomed-in .tool::after, .zoomed-in .counter::after{ inset:-.5em; background:var(--table); -webkit-backdrop-filter:none; backdrop-filter:none; -webkit-mask:none; mask:none; }
 .zoomed-in .tool[aria-pressed="true"]{ background:var(--blue); box-shadow:0 0 0 .5em var(--blue); }
 .zoomed-in .hint{ display:none !important; }
 
 .js .hint{
   display:block; position:fixed; left:0; right:0; bottom:max(var(--frame),env(safe-area-inset-bottom)); z-index:5;
-  text-align:center; font:var(--t6)/1 var(--body); letter-spacing:var(--track-label); color:var(--paper-dim);
+  width:max-content; margin-inline:auto; font:var(--t6)/1 var(--body); letter-spacing:var(--track-label); color:var(--paper-dim);
   pointer-events:none; transition:opacity 600ms ease;
 }
 .js .hint.away{ opacity:0; }
@@ -171,7 +185,7 @@ a, a:visited, .tool{ color:var(--paper); }
   white-space:nowrap; font-size:var(--t4); color:var(--paper);
 }
 /* on the shortest phones it lies over the paper */
-@media (max-height:600px){ .js .turned .turn{ background:var(--table); box-shadow:0 0 0 .5em var(--table); } }
+@media (max-height:600px){ .js .turned .turn{ background:var(--table); box-shadow:0 0 0 .5em var(--table); } .js .turned .turn::after{ display:none; } }
 .js .turned .bar--top{ padding-top:8px; }        /* the paper comes to within 29px of the edge */
 .js .turn:not(.away){ transition-delay:900ms; }
 .turned .index__in{ grid-template-columns:repeat(3,1fr) !important; }

@@ -110,19 +110,22 @@ and the coloured lines keep their edges:
 
 | tier | width | use | size |
 |---|---|---|---|
-| `photos/view/` | 2800 px | the opening | 40 MB |
-| `photos/full/` | 4500 px | zoom, and windows that need more than the view | 104 MB |
+| `photos/view/` | 2800 px | the opening | 47 MB |
+| `photos/full/` | 4500 px | zoom, and windows that need more than the view | 120 MB |
 | `photos/thumb/` | 480 px | index grid, placeholder | 1 MB |
-| `photos/table.avif` | 2800 px | the table past the photograph's edges | 0.2 MB |
+| `photos/table.avif` | 2800 px | the table past the photograph's edges | 0.4 MB |
 
-An opening loads about 460 KB, and the next three and the one before prefetch.
+An opening loads about 550 KB, and the next three and the one before prefetch.
 
 Windows are wider and taller than 3:2, so `table.py` carries the table on past the
 photograph: patches of the bare wood in the two photographs of the closed book, cut
 together where they match best (image quilting), under the light of the photograph's own
-edge. It goes half a width past each side and two fifths of a height above and below,
+edge. A patch is taken again as seldom as its dust would be noticed, and one with a long
+scratch or a big chip is laid once. The table goes half a width past each side and two fifths of a height above and below,
 then fades into `--table`. The photographs' edges fade out into it, more widely at the
-lower left, where a hand comes in.
+lower left, where a hand comes in. Right under the words that lie on it the wood is
+softened in its own colour (`backdrop-filter`), since a speck beside a letter reads as
+an accent.
 
 The words over the print are the book's own text, not OCR. `text.json` holds each
 line's place, width, size and tilt in its photograph, found by matching the

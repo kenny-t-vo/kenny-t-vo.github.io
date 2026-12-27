@@ -8,11 +8,12 @@ edge's own, carried outward and falling off. The middle is left clear for the ph
 import numpy as np
 from PIL import Image
 from scipy.fft import irfft2, rfft2
-from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.ndimage import distance_transform_edt, find_objects, gaussian_filter, label
 
 W = 1400                                # px to the photograph's width
 X, Y = .5, .4                           # how far past it at the sides, and above and below: .table in photobook.css
 PATCH, LAP = 210, 52
+MARK = 17                               # px: a scratch or chip longer than this is remembered by whoever looks
 BANDS = ((0, 4, 2), (4, 17, 8), (17, None, 22))     # detail between two blurs, and the width its seams blend over
 # the photograph's edges fade over these parts of it, clear of the paper, and wider at the corner a hand comes in from
 LEFT, RIGHT, TOP, FOOT, CORNER = .022, .045, .07, .07, (.13, .17)
@@ -37,28 +38,51 @@ def seam(err):
 
 
 class Wood:
-    """The bare table, less its light, to take patches from. A patch taken often costs more."""
+    """The bare table, less its light, to take patches from, as it lies and turned half round.
+    A patch taken often costs more, the more so for what stands out in it, and one with a
+    long scratch or a big chip is laid once."""
 
     def __init__(self, pieces, rng):
+        self.marks = [self.mark(p) for p in pieces]
+        self.marks += [m[::-1, ::-1] for m in self.marks]
+        self.stir = 2 * np.mean([(p ** 2).sum(2).mean() for p in pieces])       # how far two patches differ anyhow
+        self.loud = [self.speck(p) for p in pieces]
+        self.loud += [m[::-1, ::-1] for m in self.loud]
+        pieces = pieces + [p[::-1, ::-1] for p in pieces]
         self.pieces, self.rng = pieces, rng
         self.used = [np.zeros(p.shape[:2]) for p in pieces]
         self.fft = [[rfft2(p[..., c]) for c in range(3)] for p in pieces]
         self.square = [rfft2((p ** 2).sum(2)) for p in pieces]
 
+    @staticmethod
+    def speck(p):
+        g = gaussian_filter(p.mean(2), 1)
+        g = gaussian_filter(np.maximum(g / g.std() - 1.5, 0), 5)
+        return g / g.mean()
+
+    @staticmethod
+    def mark(p):
+        g = gaussian_filter(p.mean(2), 1.2)
+        parts, _ = label(g > 2.6 * g.std(), np.ones((3, 3)))
+        long = [i + 1 for i, s in enumerate(find_objects(parts)) if max(s[0].stop - s[0].start, s[1].stop - s[1].start) > MARK]
+        return gaussian_filter(np.isin(parts, long).astype(float), 3) > .08
+
     def match(self, want, known):
         costs = []
-        for p, f, sq, used in zip(self.pieces, self.fft, self.square, self.used):
+        mean = lambda a: (lambda t: (t[PATCH:, PATCH:] - t[:-PATCH, PATCH:] - t[PATCH:, :-PATCH] + t[:-PATCH, :-PATCH]) / PATCH ** 2)(np.pad(a, ((1, 0), (1, 0))).cumsum(0).cumsum(1))
+        for p, f, sq, used, marks, loud in zip(self.pieces, self.fft, self.square, self.used, self.marks, self.loud):
             size = p.shape[:2]
             err = irfft2(sq * np.conj(rfft2(known.astype(float), size)), size) + (want[known] ** 2).sum()
             err -= 2 * sum(irfft2(f[c] * np.conj(rfft2(want[..., c] * known, size)), size) for c in range(3))
             err = np.maximum(err[:size[0] - PATCH + 1, :size[1] - PATCH + 1], 0) / known.sum()
-            t = np.pad(used, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-            n = (t[PATCH:, PATCH:] - t[:-PATCH, PATCH:] - t[PATCH:, :-PATCH] + t[:-PATCH, :-PATCH]) / PATCH ** 2
-            costs.append(err * (1 + 3 * n) + 4 * n)
+            n, again = mean(used), mean(used * marks)
+            costs.append(err * (1 + n) + self.stir * mean(used * loud) + 4e4 * again)
         least = min(c.min() for c in costs)
         near = [(i, y, x) for i, c in enumerate(costs) for y, x in np.argwhere(c <= least * 1.04)[:200]]
         i, y, x = near[self.rng.integers(len(near))]
+        h, w = self.used[i].shape
         self.used[i][y:y + PATCH, x:x + PATCH] += 1
+        self.used[(i + len(self.used) // 2) % len(self.used)][h - y - PATCH:h - y, w - x - PATCH:w - x] += 1
         return self.pieces[i][y:y + PATCH, x:x + PATCH]
 
 
@@ -118,7 +142,7 @@ def make(files, bare, dest):
     canvas, done = np.zeros((h, w, 3), np.float32), np.zeros((h, w), bool)
     canvas[y0:y0 + H, x0:x0 + W], done[y0:y0 + H, x0:x0 + W] = wood, known
     pieces = [wood[:, round(a * W):round(b * W)] for _, a, b in bare]
-    source = Wood(pieces + [p[::-1, ::-1] for p in pieces], np.random.default_rng(7))
+    source = Wood(pieces, np.random.default_rng(7))
     step = PATCH - LAP
 
     def places(a, b, n):                # before the photograph, along it, and after it
