@@ -140,7 +140,7 @@ PHOTOBOOK = """<!doctype html>
   <div class="counter" aria-live="polite"><b id="folio">cover</b> / {pages}.</div>
 </footer>
 
-<p id="hint" class="hint" data-touch="swipe to turn · tap to come closer · hold on words to copy them">scroll or press → to turn · click to come closer · drag over words to copy them</p>
+<p id="hint" class="hint" data-touch="swipe to turn · tap to come closer">scroll or press → to turn · click to come closer</p>
 <p id="turn" class="hint turn away" aria-hidden="true">turn your phone.</p>
 
 <div id="index" class="index" role="dialog" aria-modal="true" aria-label="index of the pages." hidden>
