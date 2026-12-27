@@ -108,9 +108,10 @@ a, a:visited, .tool{ color:var(--paper); }
 .counter{ font:var(--t5)/1 var(--figures); font-variant-numeric:tabular-nums; color:var(--paper-dim); white-space:nowrap; }
 .counter b{ font-weight:400; color:var(--paper); }
 
-/* closer, the paper runs under the chrome, so each part of it takes a piece of the table along */
-.zoomed-in .bar a, .zoomed-in .tool, .zoomed-in .counter{ background:var(--table); box-shadow:0 0 0 .5em var(--table); }
-.zoomed-in .bar--top{ gap:1em; }
+/* closer, the paper runs under the chrome, so each part of it takes a piece of the table along. it lies under
+   the hover bands (-1), and nothing in the bars moves for it */
+.counter{ position:relative; }
+.zoomed-in .bar a::after, .zoomed-in .tool::after, .zoomed-in .counter::after{ content:""; position:absolute; inset:-.5em; background:var(--table); z-index:-2; }
 .zoomed-in .tool[aria-pressed="true"]{ background:var(--blue); box-shadow:0 0 0 .5em var(--blue); }
 .zoomed-in .hint{ display:none !important; }
 
