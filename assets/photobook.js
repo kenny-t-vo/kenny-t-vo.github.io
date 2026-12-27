@@ -11,7 +11,7 @@
   const prev = $('prev'), next = $('next'), hint = $('hint'), folio = $('folio');
   const last = B.photos.length - 1;
   const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const touch = matchMedia('(hover:none)').matches;
+  const touch = matchMedia('(hover:none), (pointer:coarse)').matches;       // some samsung phones say they can hover
   document.documentElement.classList.add('js');
 
   /* ---------- views: the whole opening, or a page at a time when the window is tall ---------- */
@@ -243,14 +243,15 @@
     const on = side();
     root.style.setProperty('--w', innerWidth + 'px'); root.style.setProperty('--h', innerHeight + 'px');
     if (root.classList.contains('turned') === on) return;
-    root.classList.toggle('turned', on);
+    root.classList.toggle('turned', on); swing?.cancel();
     if (on && !told) { told = true; $('turn').classList.remove('away'); }
     if (reduced || wide()) return;
     const small = `rotate(${on ? 0 : 90}deg) scale(${innerWidth / innerHeight})`;
-    const swing = root.animate([{ transform: small }, { transform: small, offset: .3, easing: 'cubic-bezier(.5,0,.1,1)' }, { transform: `rotate(${on ? 90 : 0}deg)` }], 1000);
-    swing.pause(); get(views[v].k, 'thumb').ready.then(() => swing.play());
+    swing = root.animate([{ transform: small }, { transform: small, offset: .3, easing: 'cubic-bezier(.5,0,.1,1)' }, { transform: `rotate(${on ? 90 : 0}deg)` }], 1000);
+    const it = swing;
+    it.pause(); get(views[v].k, 'thumb').ready.then(() => { if (it.playState === 'paused') it.play(); });
   }
-  let told = false;
+  let told = false, swing;
 
   /* ---------- turning ---------- */
 

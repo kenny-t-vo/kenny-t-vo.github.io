@@ -32,7 +32,7 @@ a, a:visited, .tool{ color:var(--paper); }
 
 .js{ height:100%; overflow:hidden; overscroll-behavior:none; }
 /* fixed, or the table past the window's edge makes a phone's window measure wider than it is */
-.js body{ position:fixed; inset:0; }
+.js body{ position:fixed; inset:0; overscroll-behavior:none; }
 .js .stage{
   position:fixed; inset:0;
   touch-action:none; cursor:zoom-in;
@@ -177,7 +177,7 @@ a, a:visited, .tool{ color:var(--paper); }
 /* ── one page at a time ────────────────────────────────────────────── */
 
 .js .single .beside{ left:var(--frame); right:var(--frame); width:auto; top:calc(var(--frame) * 2 + 24px); max-height:none; bottom:calc(var(--frame) * 2 + 24px); }
-@media (hover:none){ .js .edge{ display:none; } }
+@media (hover:none), (pointer:coarse){ .js .edge{ display:none; } }
 @media (max-width:640px){
   .index__in{ grid-template-columns:repeat(2,1fr); }
   .js .hint{ bottom:calc(max(var(--frame),env(safe-area-inset-bottom)) + 30px); }
